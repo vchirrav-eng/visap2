@@ -1,0 +1,4 @@
+__pycache__/
+.venv/
+# Signing keys each role creates on first run (demo enrollment). Never commit keys.
+.keys/

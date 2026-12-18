@@ -1,0 +1,7 @@
+[project]
+name = "visap2"
+version = "0.1.0"
+description = "Minimal AP2 (Agent Payments Protocol) v0.2 human-present demo over A2A JSON-RPC"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["cryptography>=44"]

@@ -1,0 +1,49 @@
+sequenceDiagram
+    actor User
+    participant TS as Trusted Surface<br/>(phone app, simulated)
+    participant SA as Shopping Agent<br/>shopping_agent.py
+    participant M as Merchant + Payment Processor<br/>merchant.py, port 8003
+    participant CP as Credential Provider<br/>credential_provider.py, port 8004
+
+    User->>SA: Buy me a coffee maker
+
+    rect rgb(232,242,255)
+        Note over SA,CP: STEP 1 - Discovery (plain HTTP GET)
+        SA->>M: GET /.well-known/agent-card.json
+        M-->>SA: Agent Card, lists the AP2 extension
+        SA->>CP: GET /.well-known/agent-card.json
+        CP-->>SA: Agent Card, lists the AP2 extension
+    end
+
+    rect rgb(255,246,225)
+        Note over SA,M: STEP 2 - Create checkout (A2A message/send)
+        SA->>M: line_items = 1 x coffee_maker_1
+        Note right of M: Build the checkout, total $49.99<br/>SIGN it with the MERCHANT key
+        M-->>SA: checkout_jwt (merchant-signed price tag)
+    end
+
+    rect rgb(230,250,232)
+        Note over User,SA: STEP 3 - User approval (no network traffic)
+        SA->>TS: checkout_jwt
+        TS->>User: Demo Merchant, 1 x Drip Coffee Maker, $49.99, Visa ending 1111
+        User->>TS: Approve (fingerprint)
+        Note over TS: checkout_hash = SHA-256 of checkout_jwt<br/>SIGN both mandates with the USER key
+        TS-->>SA: Checkout Mandate + Payment Mandate (user-signed)
+    end
+
+    rect rgb(243,233,255)
+        Note over SA,CP: STEP 4 - Get a payment token (A2A message/send)
+        SA->>CP: Payment Mandate
+        Note right of CP: Check that the USER signed it<br/>Check that card_1 is in the wallet
+        CP-->>SA: payment token (CP-signed, holds card number, cryptogram, 5 min expiry)
+    end
+
+    rect rgb(255,232,232)
+        Note over SA,M: STEP 5 - Complete checkout (A2A message/send)
+        SA->>M: Checkout Mandate + payment token
+        Note right of M: MERCHANT checks<br/>1. USER signed the Checkout Mandate<br/>2. checkout_jwt still has MY signature<br/>3. checkout_hash matches checkout_jwt<br/>PAYMENT PROCESSOR checks<br/>4. CREDENTIAL PROVIDER signed the token<br/>5. USER signed the Payment Mandate<br/>6. transaction_id = checkout_hash<br/>7. amount and payee match
+        Note right of M: Charge the card (simulated)
+        M-->>SA: Checkout Receipt + Payment Receipt (merchant-signed)
+    end
+
+    SA->>User: Order placed, paid $49.99

@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor You as You<br/>(on your phone)
+    participant AI as Your AI Shopper<br/>shopping_agent.py
+    participant Store as The Store<br/>merchant.py
+    participant Bank as Your Bank<br/>credential_provider.py
+
+    You->>AI: Buy me a coffee maker
+    AI->>Store: How much is it?
+    Store-->>AI: Price tag $49.99, sealed by the store
+    AI->>You: Is it OK to buy this?
+    You-->>AI: Yes, here are two notes signed by me
+    Note over You,AI: Note 1 = buy this exact price tag<br/>Note 2 = pay $49.99 to this store
+    AI->>Bank: Note 2 (pay)
+    Note right of Bank: Is this really your signature?
+    Bank-->>AI: One-time payment voucher
+    AI->>Store: Note 1 (buy) + payment voucher
+    Note right of Store: Is this really your signature?<br/>Is my seal on the price tag unbroken?
+    Store-->>AI: Receipt
+    AI-->>You: Done, order placed
+    Note over You,Bank: The AI carries the signed notes, but it cannot change them
